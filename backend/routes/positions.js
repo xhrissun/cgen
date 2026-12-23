@@ -9,6 +9,7 @@ import SalaryGrade from '../models/SalaryGrade.js';
 import Clause from '../models/Clause.js';
 import ClauseGroup from '../models/ClauseGroup.js';
 import { resolvePositionClauses, cascadeRefreshDraftContractsForPosition } from '../utils/clauseResolver.js';
+import { buildClauseCsv } from '../utils/clauseCsv.js';
 import { buildDutiesLatex } from '../utils/dutiesRenderer.js';
 import User from '../models/User.js';
 import { verifyToken, requireRole } from './auth.js';
@@ -386,6 +387,23 @@ router.get('/clauses/all', verifyToken, async (req, res) => {
       return aOrder - bOrder;
     });
     res.json(clauses);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: errDetail(error) });
+  }
+});
+
+// Export all clauses (with their clause group names) in the CSV template layout
+router.get('/clauses/export/csv', verifyToken, requireRole('ADMINISTRATOR'), async (req, res) => {
+  try {
+    const [clauses, groups] = await Promise.all([
+      Clause.find().lean(),
+      ClauseGroup.find().select('name clauses').sort({ name: 1 }).lean()
+    ]);
+
+    const timestamp = new Date().toISOString().split('T')[0];
+    res.header('Content-Type', 'text/csv; charset=utf-8');
+    res.attachment(`clauses_export_${timestamp}.csv`);
+    res.send(buildClauseCsv(clauses, groups));
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: errDetail(error) });
   }

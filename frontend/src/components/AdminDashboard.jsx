@@ -437,6 +437,27 @@ function AdminDashboard({ user }) {
     }
   };
 
+  const handleExportClauses = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await api.get('/api/positions/clauses/export/csv', {
+        headers: { Authorization: `Bearer ${token}` },
+        responseType: 'blob'
+      });
+      const url = URL.createObjectURL(new Blob([response.data], { type: 'text/csv' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `clauses_export_${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Error exporting clauses:', error);
+      alert('Failed to export clauses. Please try again.');
+    }
+  };
+
   // ── Clause drag-to-reorder ─────────────────────────────────────────────────
   const handleClauseDragStart = (index) => setClauseDragIdx(index);
   const handleClauseDragOver = (e, index) => {
@@ -1810,26 +1831,34 @@ function AdminDashboard({ user }) {
                         <p className="text-gray-600">Manage contract clause templates</p>
                       </div>
                     </div>
-                    <button
-                      onClick={() => {
-                        setShowClauseForm(!showClauseForm);
-                        if (showClauseForm) {
-                          setEditingClause(null);
-                          setNewClause({
-                            clauseNumber: '',
-                            title: '',
-                            content: '',
-                            isBeforeWitnesseth: false,
-                            isFixed: false,
-                            clauseType: 'NORMAL',
-                            groups: [],
-                          });
-                        }
-                      }}
-                      className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium shadow-sm whitespace-nowrap"
-                    >
-                      {showClauseForm ? 'Cancel' : 'Add Clause'}
-                    </button>
+                    <div className="flex gap-3">
+                      <button
+                        onClick={handleExportClauses}
+                        className="px-6 py-3 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium shadow-sm whitespace-nowrap"
+                      >
+                        Export CSV
+                      </button>
+                      <button
+                        onClick={() => {
+                          setShowClauseForm(!showClauseForm);
+                          if (showClauseForm) {
+                            setEditingClause(null);
+                            setNewClause({
+                              clauseNumber: '',
+                              title: '',
+                              content: '',
+                              isBeforeWitnesseth: false,
+                              isFixed: false,
+                              clauseType: 'NORMAL',
+                              groups: [],
+                            });
+                          }
+                        }}
+                        className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium shadow-sm whitespace-nowrap"
+                      >
+                        {showClauseForm ? 'Cancel' : 'Add Clause'}
+                      </button>
+                    </div>
                   </div>
 
                   <div className="mt-6 max-w-md">
